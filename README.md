@@ -3,10 +3,11 @@
 A **Test-time Recursive Memory (TRM)** MCP server implementation in Java Spring Boot for iterative code refinement in Java/Spring projects.
 
 [![Build](https://img.shields.io/badge/build-passing-brightgreen)]()
-[![Tests](https://img.shields.io/badge/tests-365%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-413%20passing-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-%3E80%25-brightgreen)]()
 [![Java](https://img.shields.io/badge/java-21-blue)]()
 [![Spring Boot](https://img.shields.io/badge/spring%20boot-3.2.1-blue)]()
+[![MCP Tools](https://img.shields.io/badge/MCP%20tools-13%2F16%20implemented-yellow)]()
 
 ## Overview
 
@@ -355,6 +356,196 @@ End session and cleanup.
   "finalScore": 0.88
 }
 ```
+
+### Enhancement Tools (3)
+
+#### 7. `trm.validate` - Validate Candidate
+
+Dry-run validation of candidate changes without applying them.
+
+**Parameters:**
+- `sid` (string, required): Session ID
+- `changes` (array, required): File changes to validate
+  - `path` (string): File path relative to repo
+  - `content` (string): New file content
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "valid": true,
+  "filesChecked": 2,
+  "results": [
+    {"path": "src/Main.java", "valid": true, "message": "Patch validation successful"},
+    {"path": "src/Test.java", "valid": true, "message": "Patch validation successful"}
+  ],
+  "message": "All changes validated successfully"
+}
+```
+
+#### 8. `trm.suggest` - Generate Suggestions
+
+*(Placeholder - Not yet implemented)*
+
+Generate AI-powered improvement suggestions.
+
+#### 9. `trm.review` - Review Code
+
+*(Placeholder - Not yet implemented)*
+
+Analyze pull requests or code changes for quality, security, and best practices.
+
+### Checkpoint Tools (4)
+
+#### 10. `trm.save` - Save Checkpoint
+
+Save current session state as checkpoint.
+
+**Parameters:**
+- `sid` (string, required): Session ID
+- `label` (string, optional): Checkpoint label (default: "Checkpoint")
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "checkpointId": "checkpoint-uuid",
+  "label": "Before refactoring",
+  "timestamp": 1234567890,
+  "step": 3,
+  "score": 0.85,
+  "message": "Checkpoint saved successfully"
+}
+```
+
+#### 11. `trm.restore` - Restore Checkpoint
+
+Restore session from saved checkpoint.
+
+**Parameters:**
+- `sid` (string, required): Session ID
+- `checkpointId` (string, required): Checkpoint ID to restore
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "checkpointId": "checkpoint-uuid",
+  "label": "Before refactoring",
+  "restoredStep": 3,
+  "restoredScore": 0.85,
+  "message": "Session restored from checkpoint successfully"
+}
+```
+
+#### 12. `trm.list` - List Checkpoints
+
+List all checkpoints for a session.
+
+**Parameters:**
+- `sid` (string, required): Session ID
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "count": 2,
+  "checkpoints": [
+    {
+      "checkpointId": "cp-1",
+      "label": "After build fix",
+      "step": 2,
+      "score": 0.75,
+      "timestamp": 1234567890,
+      "date": "2024-01-20T10:30:00Z"
+    },
+    {
+      "checkpointId": "cp-2",
+      "label": "Before refactoring",
+      "step": 3,
+      "score": 0.85,
+      "timestamp": 1234567900,
+      "date": "2024-01-20T10:35:00Z"
+    }
+  ]
+}
+```
+
+#### 13. `trm.reset` - Reset to Baseline
+
+Reset repository to clean git state.
+
+**Parameters:**
+- `sid` (string, required): Session ID
+- `commit` (string, optional): Git commit reference (default: "HEAD")
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "commit": "HEAD",
+  "message": "Repository reset to HEAD successfully",
+  "sessionReset": true,
+  "step": 0,
+  "gitOutput": "HEAD is now at abc1234 Initial commit"
+}
+```
+
+### Advanced Tools (3)
+
+#### 14. `trm.undo` - Undo Last Candidate
+
+Revert the most recent candidate submission.
+
+**Parameters:**
+- `sid` (string, required): Session ID
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "message": "Successfully undid last candidate submission",
+  "previousStep": 3,
+  "currentStep": 2,
+  "filesRestored": 2,
+  "restoredFiles": ["src/Main.java", "src/Test.java"],
+  "currentScore": 0.75
+}
+```
+
+#### 15. `trm.lines` - Read File Lines
+
+Read specific line ranges from files.
+
+**Parameters:**
+- `sid` (string, required): Session ID
+- `path` (string, required): File path relative to repo
+- `lines` (string, required): Line range specification (e.g., "1-10,25-30,50")
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "path": "src/Main.java",
+  "totalLines": 100,
+  "requestedLines": "1-5,20",
+  "returnedLines": 6,
+  "lines": [
+    {"line": 1, "content": "package com.example;"},
+    {"line": 2, "content": ""},
+    {"line": 3, "content": "import java.util.List;"},
+    {"line": 4, "content": ""},
+    {"line": 5, "content": "public class Main {"},
+    {"line": 20, "content": "    public static void main(String[] args) {"}
+  ]
+}
+```
+
+#### 16. `trm.fix` - Generate Error Fix
+
+*(Placeholder - Not yet implemented)*
+
+Generate automated fix candidates for errors.
 
 ## Evaluation Signals
 
