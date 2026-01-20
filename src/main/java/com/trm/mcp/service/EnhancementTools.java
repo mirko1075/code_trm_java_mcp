@@ -1,45 +1,113 @@
 package com.trm.mcp.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.trm.mcp.model.SessionState;
+import com.trm.mcp.patcher.DirectPatcher;
+import com.trm.mcp.patcher.PatchResult;
+import com.trm.mcp.util.ParameterTranslator;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 
 /**
- * Enhancement Tools - Placeholder implementations for advanced MCP operations.
+ * Enhancement Tools - Advanced MCP operations for code quality and validation.
  *
  * <p>These tools provide code quality and validation features: - trm.validate: Dry-run validation
- * before applying changes - trm.suggest: Generate AI-powered improvement suggestions - trm.review:
- * Analyze pull requests or code changes
- *
- * <p>Status: Placeholder - Returns "Not implemented yet" responses
+ * before applying changes (IMPLEMENTED) - trm.suggest: Generate AI-powered improvement suggestions
+ * (Placeholder) - trm.review: Analyze pull requests or code changes (Placeholder)
  */
 @Service
 public class EnhancementTools {
 
   private final ObjectMapper objectMapper;
+  private final SessionService sessionService;
+  private final ParameterTranslator translator;
+  private final DirectPatcher patcher;
 
-  public EnhancementTools(ObjectMapper objectMapper) {
+  public EnhancementTools(
+      ObjectMapper objectMapper,
+      SessionService sessionService,
+      ParameterTranslator translator,
+      DirectPatcher patcher) {
     this.objectMapper = objectMapper;
+    this.sessionService = sessionService;
+    this.translator = translator;
+    this.patcher = patcher;
   }
 
   /**
    * Tool: trm.validate - Dry-run validation of candidate changes.
    *
-   * <p>Would validate changes without applying them: - Check syntax errors - Verify imports and
-   * dependencies - Detect potential runtime issues - Return validation report
+   * <p>Validates changes without applying them to the filesystem. Checks: - Patch can be applied
+   * successfully - File paths are valid - Changes are well-formed - Returns validation report with
+   * pass/fail for each file
    *
-   * @param params Tool parameters (sid, changes, etc.)
-   * @return JSON response indicating not implemented
+   * @param params Tool parameters (sid, changes)
+   * @return JSON response with validation results
    */
+  @SuppressWarnings("unchecked")
   public String validateCandidate(Map<String, Object> params) {
     try {
+      // Translate parameters
+      Map<String, Object> translated = translator.translate("trm.validate", params);
+
+      String sessionId = (String) translated.get("sessionId");
+      List<Map<String, Object>> changes = (List<Map<String, Object>>) translated.get("changes");
+
+      // Validate session exists
+      SessionState session =
+          sessionService
+              .getSession(sessionId)
+              .orElseThrow(() -> new IllegalArgumentException("Session not found: " + sessionId));
+
+      Path repoPath = Paths.get(session.config().repoPath());
+
+      // Validate each change
+      List<Map<String, Object>> validationResults = new ArrayList<>();
+      boolean allValid = true;
+
+      for (Map<String, Object> change : changes) {
+        String filePath = (String) change.get("path");
+        String content = (String) change.get("content");
+
+        Map<String, Object> fileResult = new HashMap<>();
+        fileResult.put("path", filePath);
+
+        try {
+          Path targetFile = repoPath.resolve(filePath);
+          PatchResult patchResult = patcher.validatePatch(targetFile, content);
+
+          fileResult.put("valid", patchResult.success());
+          fileResult.put("message", patchResult.message());
+
+          if (!patchResult.success()) {
+            allValid = false;
+          }
+        } catch (Exception e) {
+          fileResult.put("valid", false);
+          fileResult.put("message", "Validation error: " + e.getMessage());
+          allValid = false;
+        }
+
+        validationResults.add(fileResult);
+      }
+
+      // Build response
       Map<String, Object> response = new HashMap<>();
-      response.put("error", "Not implemented yet");
-      response.put("tool", "trm.validate");
+      response.put("sessionId", sessionId);
+      response.put("valid", allValid);
+      response.put("filesChecked", validationResults.size());
+      response.put("results", validationResults);
       response.put(
-          "description", "Dry-run validation - would check syntax, imports, and potential issues");
+          "message",
+          allValid ? "All changes validated successfully" : "Some changes failed validation");
+
       return objectMapper.writeValueAsString(response);
+
     } catch (Exception e) {
       return errorResponse("trm.validate", e.getMessage());
     }
