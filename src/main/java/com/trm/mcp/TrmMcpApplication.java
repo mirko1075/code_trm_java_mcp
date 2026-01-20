@@ -8,8 +8,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 /**
  * Main Spring Boot application class for TRM (Test-time Recursive Memory) MCP Server.
  *
- * <p>This server provides 16 MCP tools for iterative code refinement using multi-signal
- * evaluation (build, test, lint, performance).
+ * <p>This server provides 16 MCP tools for iterative code refinement using multi-signal evaluation
+ * (build, test, lint, performance).
  */
 @SpringBootApplication
 public class TrmMcpApplication {
