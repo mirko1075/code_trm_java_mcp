@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: code-trm-java-mcp
+  main:
+    web-application-type: none
+    banner-mode: off
+
+logging:
+  pattern:
+    console: ""
+  level:
+    root: WARN
+    com.trm.mcp: INFO
+  file:
+    name: logs/trm-mcp.log
+    max-size: 10MB
+    max-history: 7
+
+trm:
+  mcp:
+    transport: STDIO
+    max-sessions: 100
+    default-timeout: 120
+    ema-alpha: 0.9
+  evaluation:
+    default-weights:
+      build: 0.3
+      test: 0.4
+      lint: 0.1
+      perf: 0.2
+  halting:
+    max-steps: 12
+    threshold: 0.95
+    patience: 3
+    min-steps: 2
