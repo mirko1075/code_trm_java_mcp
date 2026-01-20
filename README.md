@@ -7,7 +7,7 @@ A **Test-time Recursive Memory (TRM)** MCP server implementation in Java Spring 
 [![Coverage](https://img.shields.io/badge/coverage-%3E80%25-brightgreen)]()
 [![Java](https://img.shields.io/badge/java-21-blue)]()
 [![Spring Boot](https://img.shields.io/badge/spring%20boot-3.2.1-blue)]()
-[![MCP Tools](https://img.shields.io/badge/MCP%20tools-13%2F16%20implemented-yellow)]()
+[![MCP Tools](https://img.shields.io/badge/MCP%20tools-16%2F16%20complete-brightgreen)]()
 
 ## Overview
 
@@ -385,15 +385,77 @@ Dry-run validation of candidate changes without applying them.
 
 #### 8. `trm.suggest` - Generate Suggestions
 
-*(Placeholder - Not yet implemented)*
+Generate improvement suggestions based on evaluation history and patterns.
 
-Generate AI-powered improvement suggestions.
+**Parameters:**
+- `sid` (string, required): Session ID
+- `scope` (string, optional): Suggestion scope - "all", "build", "test", "lint", "spring" (default: "all")
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "scope": "all",
+  "step": 3,
+  "currentScore": 0.75,
+  "suggestionsCount": 4,
+  "suggestions": [
+    {
+      "category": "test-failures",
+      "title": "2 test(s) failing",
+      "recommendation": "Review test failures. Common fixes: update assertions, fix null pointer exceptions...",
+      "priority": 9
+    },
+    {
+      "category": "low-score",
+      "title": "Score is below 0.7 after 3 iterations",
+      "recommendation": "Focus on: 1) Fix all build errors, 2) Get tests passing, 3) Address lint issues",
+      "priority": 8
+    }
+  ]
+}
+```
 
 #### 9. `trm.review` - Review Code
 
-*(Placeholder - Not yet implemented)*
+Analyze code changes for quality, security, and best practices violations.
 
-Analyze pull requests or code changes for quality, security, and best practices.
+**Parameters:**
+- `sid` (string, required): Session ID
+- `changes` (array, optional): File changes to review
+  - `path` (string): File path relative to repo
+  - `content` (string): File content to review
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "filesReviewed": 2,
+  "totalIssues": 3,
+  "overallRating": "good",
+  "overallComments": ["Minor issues found - easy to fix"],
+  "fileReviews": [
+    {
+      "file": "src/Main.java",
+      "issuesCount": 2,
+      "issues": [
+        {
+          "category": "security",
+          "severity": "warning",
+          "message": "Possible SQL injection risk - use parameterized queries",
+          "location": "Line 45"
+        },
+        {
+          "category": "best-practice",
+          "severity": "info",
+          "message": "Prefer constructor injection over field injection",
+          "location": "Line 12"
+        }
+      ]
+    }
+  ]
+}
+```
 
 ### Checkpoint Tools (4)
 
@@ -543,9 +605,38 @@ Read specific line ranges from files.
 
 #### 16. `trm.fix` - Generate Error Fix
 
-*(Placeholder - Not yet implemented)*
+Generate automated fix suggestions for specific errors.
 
-Generate automated fix candidates for errors.
+**Parameters:**
+- `sid` (string, required): Session ID
+- `errorText` (string, required): Error message text to analyze
+- `errorType` (string, optional): Error type - "compile", "runtime", "test", "unknown" (default: "unknown")
+
+**Returns:**
+```json
+{
+  "sessionId": "uuid",
+  "errorType": "runtime",
+  "errorAnalysis": "NullPointerException at line 42 in UserService.java...",
+  "fixCount": 2,
+  "fixes": [
+    {
+      "fixId": "null-check",
+      "title": "Add null check",
+      "description": "Add null check before accessing object: if (obj != null) { ... }",
+      "rationale": "Prevents NullPointerException by checking for null values",
+      "confidence": 95
+    },
+    {
+      "fixId": "use-optional",
+      "title": "Use Optional",
+      "description": "Wrap return type in Optional<T> and use .orElse() or .orElseThrow()",
+      "rationale": "Modern Java approach to handling potentially null values",
+      "confidence": 80
+    }
+  ]
+}
+```
 
 ## Evaluation Signals
 

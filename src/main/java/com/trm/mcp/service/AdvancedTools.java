@@ -2,6 +2,7 @@ package com.trm.mcp.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.trm.mcp.model.SessionState;
+import com.trm.mcp.util.JavaErrorParser;
 import com.trm.mcp.util.ParameterTranslator;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,8 +17,8 @@ import org.springframework.stereotype.Service;
  * Advanced Tools - Specialized MCP operations for code manipulation.
  *
  * <p>These tools provide advanced code manipulation features: - trm.undo: Revert last candidate
- * submission (Placeholder) - trm.lines: Read specific line ranges from files (IMPLEMENTED) -
- * trm.fix: Generate automated fixes for errors (Placeholder)
+ * submission (IMPLEMENTED) - trm.lines: Read specific line ranges from files (IMPLEMENTED) -
+ * trm.fix: Generate automated fixes for errors (IMPLEMENTED)
  */
 @Service
 public class AdvancedTools {
@@ -25,12 +26,17 @@ public class AdvancedTools {
   private final ObjectMapper objectMapper;
   private final SessionService sessionService;
   private final ParameterTranslator translator;
+  private final JavaErrorParser errorParser;
 
   public AdvancedTools(
-      ObjectMapper objectMapper, SessionService sessionService, ParameterTranslator translator) {
+      ObjectMapper objectMapper,
+      SessionService sessionService,
+      ParameterTranslator translator,
+      JavaErrorParser errorParser) {
     this.objectMapper = objectMapper;
     this.sessionService = sessionService;
     this.translator = translator;
+    this.errorParser = errorParser;
   }
 
   /**
@@ -241,26 +247,217 @@ public class AdvancedTools {
   private record LineRange(int start, int end) {}
 
   /**
-   * Tool: trm.fix - Generate automated fix for error.
+   * Tool: trm.fix - Generate automated fix suggestions for errors.
    *
-   * <p>Would generate fix candidates for errors: - Analyze error type and context - Generate
-   * multiple fix options - Rank by confidence - Return fix suggestions with diffs
+   * <p>Analyzes error messages and generates fix candidates: - Parse error type and context -
+   * Generate multiple fix options - Rank by confidence - Return fix suggestions with explanations
    *
-   * @param params Tool parameters (sid, errorId or errorText)
-   * @return JSON response indicating not implemented
+   * @param params Tool parameters (sid, errorText, errorType)
+   * @return JSON response with fix suggestions
    */
   public String generateErrorFix(Map<String, Object> params) {
     try {
+      // Translate parameters
+      Map<String, Object> translated = translator.translate("trm.fix", params);
+
+      String sessionId = (String) translated.get("sessionId");
+      String errorText = (String) translated.get("errorText");
+      String errorType = (String) translated.getOrDefault("errorType", "unknown");
+
+      // Validate session exists
+      sessionService
+          .getSession(sessionId)
+          .orElseThrow(() -> new IllegalArgumentException("Session not found: " + sessionId));
+
+      if (errorText == null || errorText.isEmpty()) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("error", "errorText parameter is required");
+        response.put("sessionId", sessionId);
+        return objectMapper.writeValueAsString(response);
+      }
+
+      // Parse error and get suggestions
+      String errorAnalysis = errorParser.formatErrorForLlm(errorText);
+      List<Map<String, Object>> fixes = generateFixSuggestions(errorText, errorType);
+
+      // Build response
       Map<String, Object> response = new HashMap<>();
-      response.put("error", "Not implemented yet");
-      response.put("tool", "trm.fix");
-      response.put(
-          "description",
-          "Generate fix - would analyze error and provide automated fix suggestions");
+      response.put("sessionId", sessionId);
+      response.put("errorType", errorType);
+      response.put("errorAnalysis", errorAnalysis);
+      response.put("fixCount", fixes.size());
+      response.put("fixes", fixes);
+
       return objectMapper.writeValueAsString(response);
+
     } catch (Exception e) {
       return errorResponse("trm.fix", e.getMessage());
     }
+  }
+
+  /**
+   * Generate fix suggestions based on error text.
+   *
+   * @param errorText Error message to analyze
+   * @param errorType Type of error (compile, runtime, etc.)
+   * @return List of fix suggestions
+   */
+  private List<Map<String, Object>> generateFixSuggestions(String errorText, String errorType) {
+    List<Map<String, Object>> fixes = new ArrayList<>();
+
+    // ClassNotFoundException
+    if (errorText.contains("ClassNotFoundException") || errorText.contains("cannot find symbol")) {
+      String className = extractClassName(errorText);
+      fixes.add(
+          createFix(
+              "add-import",
+              "Add missing import",
+              "Add import statement: import " + className + ";",
+              "Ensure the class is in your classpath",
+              90));
+      fixes.add(
+          createFix(
+              "add-dependency",
+              "Add Maven/Gradle dependency",
+              "Add the required dependency to pom.xml or build.gradle",
+              "Check Maven Central for the correct dependency coordinates",
+              85));
+    }
+
+    // NullPointerException
+    if (errorText.contains("NullPointerException")) {
+      fixes.add(
+          createFix(
+              "null-check",
+              "Add null check",
+              "Add null check before accessing object: if (obj != null) { ... }",
+              "Prevents NullPointerException by checking for null values",
+              95));
+      fixes.add(
+          createFix(
+              "use-optional",
+              "Use Optional",
+              "Wrap return type in Optional<T> and use .orElse() or .orElseThrow()",
+              "Modern Java approach to handling potentially null values",
+              80));
+    }
+
+    // NoSuchBeanDefinitionException
+    if (errorText.contains("NoSuchBeanDefinitionException")) {
+      fixes.add(
+          createFix(
+              "add-component",
+              "Add @Component annotation",
+              "Add @Component, @Service, or @Repository annotation to the class",
+              "Allows Spring to detect and manage the bean",
+              95));
+      fixes.add(
+          createFix(
+              "add-bean-config",
+              "Create @Bean configuration",
+              "Create a @Configuration class with @Bean method returning the required type",
+              "Manually configure the bean in Spring context",
+              85));
+      fixes.add(
+          createFix(
+              "component-scan",
+              "Check component scanning",
+              "Ensure @ComponentScan includes the package with your beans",
+              "Verify Spring Boot main class is in correct package",
+              75));
+    }
+
+    // IllegalArgumentException
+    if (errorText.contains("IllegalArgumentException")) {
+      fixes.add(
+          createFix(
+              "validate-arguments",
+              "Add argument validation",
+              "Add parameter validation: if (arg == null) throw new IllegalArgumentException()",
+              "Provides clear error messages for invalid inputs",
+              90));
+      fixes.add(
+          createFix(
+              "bean-validation",
+              "Use Bean Validation",
+              "Add @Valid and constraint annotations (@NotNull, @NotBlank, @Min, etc.)",
+              "Declarative validation using Jakarta Bean Validation",
+              85));
+    }
+
+    // Compilation errors
+    if (errorText.contains("error: ")
+        && ("compile".equals(errorType) || "build".equals(errorType))) {
+      fixes.add(
+          createFix(
+              "fix-syntax",
+              "Fix syntax error",
+              "Review the error location and fix: missing semicolon, unmatched braces, wrong type",
+              "Common compilation errors are usually simple syntax mistakes",
+              95));
+    }
+
+    // Test failures
+    if (errorText.contains("expected") && errorText.contains("but was")) {
+      fixes.add(
+          createFix(
+              "update-assertion",
+              "Update test assertion",
+              "Update expected value in assertion to match actual behavior",
+              "Verify the actual value is correct before updating assertion",
+              90));
+      fixes.add(
+          createFix(
+              "fix-logic",
+              "Fix implementation logic",
+              "Update the implementation to produce the expected result",
+              "Review business logic and fix any incorrect calculations or transformations",
+              85));
+    }
+
+    // Generic fallback
+    if (fixes.isEmpty()) {
+      fixes.add(
+          createFix(
+              "review-stacktrace",
+              "Review full stack trace",
+              "Examine the complete stack trace for the root cause",
+              "Look for the first occurrence in your code (not framework code)",
+              70));
+      fixes.add(
+          createFix(
+              "check-logs",
+              "Check application logs",
+              "Review application logs for additional context and error details",
+              "Logs often contain more information about the error context",
+              65));
+    }
+
+    return fixes;
+  }
+
+  private Map<String, Object> createFix(
+      String fixId, String title, String description, String rationale, int confidence) {
+    Map<String, Object> fix = new HashMap<>();
+    fix.put("fixId", fixId);
+    fix.put("title", title);
+    fix.put("description", description);
+    fix.put("rationale", rationale);
+    fix.put("confidence", confidence);
+    return fix;
+  }
+
+  private String extractClassName(String errorText) {
+    // Simple extraction - could be enhanced
+    if (errorText.contains("symbol:   class ")) {
+      int start = errorText.indexOf("symbol:   class ") + 16;
+      int end = errorText.indexOf('\n', start);
+      if (end == -1) {
+        end = errorText.length();
+      }
+      return errorText.substring(start, end).trim();
+    }
+    return "UnknownClass";
   }
 
   private String errorResponse(String toolName, String message) {
