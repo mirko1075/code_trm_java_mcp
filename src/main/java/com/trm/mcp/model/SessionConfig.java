@@ -1,6 +1,5 @@
 package com.trm.mcp.model;
 
-
 /**
  * Immutable configuration for a TRM evaluation session.
  *
