@@ -903,12 +903,33 @@ mvn fmt:format
 
 This project is licensed under the MIT License.
 
+## Credits & Acknowledgments
+
+This Java/Spring Boot implementation is **heavily inspired by and based on** the original Python implementation:
+
+🙏 **[code_trm_python_mcp](https://github.com/andreahaku/code_trm_python_mcp)** by [@andreahaku](https://github.com/andreahaku)
+
+The core TRM logic, evaluation pipeline, scoring algorithms, and MCP tool design have been adapted from the Python version to work with Java/Spring Boot ecosystems. Key differences include:
+
+- **Language**: Python → Java 21
+- **Framework**: FastAPI → Spring Boot 3.2
+- **Focus**: General development → Java/Spring Boot projects
+- **Test Frameworks**: pytest → JUnit 5, Mockito, Spring Boot Test
+- **Build Tools**: Python packaging → Maven/Gradle
+- **Error Parsing**: Python errors → Java compilation errors and stack traces
+- **Quality Tools**: pylint, mypy → Checkstyle, PMD, SpotBugs
+
+**Special thanks** to Andrea for the original implementation and the TRM concept implementation in the MCP ecosystem!
+
 ## References
 
-- **Original TRM Paper**: arXiv:2510.04871v1
+- **Original TRM Paper**: [arXiv:2510.04871v1](https://arxiv.org/abs/2510.04871)
 - **MCP Protocol**: https://modelcontextprotocol.io
-- **Python Reference**: https://github.com/andreahaku/code_trm_python_mcp
+- **Python Implementation** (Original): https://github.com/andreahaku/code_trm_python_mcp
 - **Spring Boot**: https://spring.io/projects/spring-boot
+- **JUnit 5**: https://junit.org/junit5/
+- **Maven**: https://maven.apache.org/
+- **Gradle**: https://gradle.org/
 
 ## Related Projects
 
