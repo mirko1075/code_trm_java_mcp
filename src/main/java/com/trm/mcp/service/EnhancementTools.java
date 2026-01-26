@@ -154,7 +154,7 @@ public class EnhancementTools {
 
         // Build-related suggestions
         if ("all".equals(scope) || "build".equals(scope)) {
-          if (!latestEval.buildSuccess()) {
+          if (!latestEval.buildOk()) {
             suggestions.add(
                 createSuggestion(
                     "build-failure",
@@ -190,7 +190,7 @@ public class EnhancementTools {
 
         // Lint-related suggestions
         if ("all".equals(scope) || "lint".equals(scope)) {
-          if (!latestEval.lintSuccess()) {
+          if (latestEval.lintOk() != null && !latestEval.lintOk()) {
             suggestions.add(
                 createSuggestion(
                     "lint-violations",

@@ -277,7 +277,12 @@ public class AdvancedTools {
       }
 
       // Parse error and get suggestions
-      String errorAnalysis = errorParser.formatErrorForLlm(errorText);
+      // Try compilation errors first, then stack trace
+      var parsedErrors = errorParser.parseCompilationErrors(errorText);
+      if (parsedErrors.isEmpty()) {
+        parsedErrors = errorParser.parseStackTrace(errorText);
+      }
+      String errorAnalysis = errorParser.formatErrorForLlm(parsedErrors);
       List<Map<String, Object>> fixes = generateFixSuggestions(errorText, errorType);
 
       // Build response
